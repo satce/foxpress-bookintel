@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FoxPress Media — Book Research Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #0a0e1a;
+    --navy2: #111827;
+    --navy3: #1a2236;
+    --red: #e03030;
+    --red2: #ff4444;
+    --red-glow: rgba(224,48,48,0.15);
+    --white: #ffffff;
+    --gray: #8892a4;
+    --gray2: #4a5568;
+    --border: rgba(255,255,255,0.08);
+    --card: rgba(255,255,255,0.04);
+    --success: #22c55e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'Open Sans', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 0% 0%, rgba(224,48,48,0.05) 0%, transparent 50%),
+      radial-gradient(ellipse at 100% 100%, rgba(224,48,48,0.03) 0%, transparent 50%);
+  }
+
+  /* HEADER */
+  header {
+    background: rgba(10,14,26,0.97);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+
+  .header-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .header-logo img { height: 32px; width: auto; object-fit: contain; }
+  .header-divider { width: 1px; height: 24px; background: var(--border); }
+  .header-tool-name { font-family: 'Montserrat', sans-serif; font-size: 15px; font-weight: 700; color: var(--white); letter-spacing: 0.05em; text-transform: uppercase; }
+  .header-tool-name span { color: var(--red); }
+  .header-badge { margin-left: auto; background: var(--red-glow); border: 1px solid rgba(224,48,48,0.3); color: var(--red2); font-size: 10px; font-weight: 600; padding: 4px 12px; border-radius: 20px; letter-spacing: 0.1em; text-transform: uppercase; font-family: 'Montserrat', sans-serif; }
+
+  /* LAYOUT */
+  .layout { display: flex; min-height: calc(100vh - 64px); }
+
+  .main-content { flex: 1; max-width: 100%; padding: 48px 32px 80px; overflow-y: auto; }
+
+  /* CHAT PANEL */
+  .chat-panel {
+    width: 360px;
+    flex-shrink: 0;
+    background: var(--navy2);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 64px);
+    position: sticky;
+    top: 64px;
+    transition: width 0.3s ease;
+  }
+
+  .chat-panel.hidden { width: 0; overflow: hidden; border: none; }
+
+  .chat-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .chat-header-left { display: flex; align-items: center; gap: 10px; }
+
+  .chat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+  .chat-title { font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 700; color: var(--white); letter-spacing: 0.05em; }
+  .chat-subtitle { font-size: 11px; color: var(--gray); margin-top: 1px; }
+
+  .chat-close { background: none; border: none; color: var(--gray); cursor: pointer; font-size: 18px; padding: 4px; transition: color 0.2s; }
+  .chat-close:hover { color: var(--white); }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--gray2); border-radius: 2px; }
+
+  .chat-welcome {
+    background: var(--red-glow);
+    border: 1px solid rgba(224,48,48,0.2);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 13px;
+    color: #e2e8f0;
+    line-height: 1.6;
+  }
+
+  .chat-welcome strong { color: var(--red2); font-family: 'Montserrat', sans-serif; }
+
+  .msg { display: flex; flex-direction: column; gap: 4px; max-width: 90%; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.assistant { align-self: flex-start; align-items: flex-start; }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .msg.user .msg-bubble { background: var(--red); color: var(--white); border-radius: 12px 12px 4px 12px; }
+  .msg.assistant .msg-bubble { background: var(--navy3); color: #e2e8f0; border: 1px solid var(--border); border-radius: 12px 12px 12px 4px; }
+
+  .msg-time { font-size: 10px; color: var(--gray2); font-family: 'Montserrat', sans-serif; }
+
+  .chat-typing { align-self: flex-start; }
+  .chat-typing .msg-bubble { display: flex; gap: 4px; align-items: center; padding: 12px 16px; }
+  .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gray); animation: typingBounce 1.2s ease-in-out infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  .chat-input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
+
+  .chat-input {
+    flex: 1;
+    padding: 10px 14px;
+    background: var(--navy3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Open Sans', sans-serif;
+    font-size: 13px;
+    color: var(--white);
+    outline: none;
+    resize: none;
+    max-height: 100px;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+
+  .chat-input:focus { border-color: var(--red); }
+  .chat-input::placeholder { color: var(--gray2); }
+
+  .chat-send-btn {
+    width: 38px; height: 38px;
+    background: var(--red);
+    border: none;
+    border-radius: 10px;
+    color: var(--white);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  .chat-send-btn:hover { background: var(--red2); transform: translateY(-1px); }
+  .chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Toggle chat button */
+  .toggle-chat-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    border-radius: 50px;
+    padding: 12px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 24px rgba(224,48,48,0.4);
+    transition: all 0.2s;
+    z-index: 150;
+    letter-spacing: 0.04em;
+  }
+
+  .toggle-chat-btn:hover { background: var(--red2); transform: translateY(-2px); box-shadow: 0 6px 30px rgba(224,48,48,0.5); }
+
+  /* HERO */
+  .hero { text-align: center; margin-bottom: 48px; animation: fadeUp 0.6s ease both; max-width: 800px; margin-left: auto; margin-right: auto; }
+  .hero-eyebrow { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--red); margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .hero-eyebrow::before, .hero-eyebrow::after { content: ''; width: 40px; height: 1px; background: var(--red); opacity: 0.5; }
+  .hero h1 { font-family: 'Montserrat', sans-serif; font-size: clamp(28px, 4vw, 46px); font-weight: 800; line-height: 1.15; color: var(--white); margin-bottom: 16px; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--red); }
+  .hero p { color: var(--gray); font-size: 15px; max-width: 500px; margin: 0 auto; line-height: 1.7; }
+
+  /* SEARCH CARD */
+  .search-card { background: var(--navy3); border: 1px solid var(--border); border-radius: 16px; padding: 32px; margin-bottom: 40px; animation: fadeUp 0.6s 0.1s ease both; box-shadow: 0 0 40px rgba(0,0,0,0.3); max-width: 800px; margin-left: auto; margin-right: auto; }
+  .search-label { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gray); margin-bottom: 12px; display: block; }
+  .input-row { display: flex; gap: 12px; }
+  .url-input { flex: 1; padding: 14px 18px; background: var(--navy2); border: 1px solid var(--border); border-radius: 10px; font-family: 'Open Sans', sans-serif; font-size: 14px; color: var(--white); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  .url-input:focus { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-glow); }
+  .url-input::placeholder { color: var(--gray2); }
+  .search-btn { padding: 14px 28px; background: var(--red); color: var(--white); border: none; border-radius: 10px; font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.1s, box-shadow 0.2s; white-space: nowrap; letter-spacing: 0.05em; text-transform: uppercase; }
+  .search-btn:hover { background: var(--red2); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(224,48,48,0.4); }
+  .search-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* LOADING */
+  .loading-state { display: none; text-align: center; padding: 60px 20px; max-width: 800px; margin: 0 auto; }
+  .loading-state.visible { display: block; animation: fadeUp 0.4s ease both; }
+  .loading-spinner { width: 44px; height: 44px; border: 3px solid var(--border); border-top-color: var(--red); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 24px; }
+  .loading-title { font-family: 'Montserrat', sans-serif; font-size: 18px; font-weight: 700; color: var(--white); margin-bottom: 24px; }
+  .loading-steps { display: flex; flex-direction: column; gap: 8px; max-width: 340px; margin: 0 auto; }
+  .loading-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--gray); padding: 10px 16px; border-radius: 8px; background: var(--card); border: 1px solid transparent; transition: all 0.3s; text-align: left; }
+  .loading-step.active { color: var(--white); background: var(--red-glow); border-color: rgba(224,48,48,0.2); font-weight: 600; }
+  .loading-step.done { color: var(--success); }
+  .step-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gray2); flex-shrink: 0; transition: background 0.3s; }
+  .loading-step.active .step-dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .loading-step.done .step-dot { background: var(--success); }
+
+  /* ERROR */
+  .error-state { display: none; max-width: 800px; margin: 0 auto; }
+  .error-state.visible { display: block; background: rgba(224,48,48,0.08); border: 1px solid rgba(224,48,48,0.3); border-radius: 12px; padding: 28px; text-align: center; animation: fadeUp 0.4s ease both; }
+  .error-state h3 { font-family: 'Montserrat', sans-serif; color: var(--red2); margin-bottom: 8px; font-size: 18px; }
+  .error-state p { color: var(--gray); font-size: 14px; line-height: 1.6; }
+
+  /* RESULTS */
+  .results { display: none; max-width: 800px; margin: 0 auto; }
+  .results.visible { display: block; animation: fadeUp 0.5s ease both; }
+
+  .new-search-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; background: transparent; border: 1px solid var(--border); border-radius: 8px; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 600; color: var(--gray); cursor: pointer; transition: all 0.2s; margin-bottom: 28px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .new-search-btn:hover { border-color: var(--white); color: var(--white); }
+
+  /* SECTION HEADERS — bigger and bolder */
+  .section-head { display: flex; align-items: center; gap: 16px; margin: 40px 0 20px; }
+  .section-head-label { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--white); white-space: nowrap; }
+  .section-head-label span { color: var(--red); }
+  .section-head-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* Book header */
+  .book-header { background: var(--navy3); border: 1px solid var(--border); border-radius: 16px; padding: 32px; display: grid; grid-template-columns: auto 1fr; gap: 28px; box-shadow: 0 8px 40px rgba(0,0,0,0.3); position: relative; overflow: hidden; }
+  .book-header::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--red), transparent); }
+
+  .book-cover {
+    width: 100px;
+    min-height: 140px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--red-glow);
+    border: 1px solid rgba(224,48,48,0.2);
+    font-size: 40px;
+  }
+
+  .book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  .book-title { font-family: 'Montserrat', sans-serif; font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--white); margin-bottom: 6px; }
+  .book-subtitle { font-size: 15px; color: var(--gray); font-weight: 400; margin-bottom: 10px; }
+  .book-author { font-size: 14px; color: var(--red); font-weight: 600; margin-bottom: 16px; font-family: 'Montserrat', sans-serif; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 600; font-family: 'Montserrat', sans-serif; letter-spacing: 0.04em; }
+  .pill-red { background: var(--red-glow); color: var(--red2); border: 1px solid rgba(224,48,48,0.25); }
+  .pill-gray { background: var(--card); color: var(--gray); border: 1px solid var(--border); }
+
+  /* Cards */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: var(--navy3); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+  .card-label { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .card ul { list-style: none; }
+  .card li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: #cbd5e0; line-height: 1.5; }
+  .card li:last-child { border-bottom: none; }
+  .li-dot { color: var(--red); font-size: 16px; line-height: 1.3; flex-shrink: 0; }
+  .card p { font-size: 14px; color: #cbd5e0; line-height: 1.7; }
+  .wide-card { background: var(--navy3); border: 1px solid var(--border); border-radius: 12px; padding: 26px; margin-bottom: 16px; }
+
+  .stars { color: #f59e0b; font-size: 13px; }
+
+  .copyright-badge { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-top: 12px; font-family: 'Montserrat', sans-serif; }
+  .copyright-badge.found { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+  .copyright-badge.not-found { background: var(--red-glow); color: var(--red2); border: 1px solid rgba(224,48,48,0.25); }
+  .copyright-badge.unknown { background: var(--card); color: var(--gray); border: 1px solid var(--border); }
+
+  .review-item { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .review-item:last-child { border-bottom: none; }
+  .review-text { font-size: 14px; color: #cbd5e0; line-height: 1.65; font-style: italic; margin: 6px 0 4px; }
+  .review-attr { font-size: 11px; color: var(--gray); font-family: 'Montserrat', sans-serif; }
+
+  .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .insight-card { background: var(--navy3); border: 1px solid var(--border); border-radius: 12px; padding: 24px; position: relative; overflow: hidden; }
+  .insight-card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; }
+  .insight-card.ic1::after { background: var(--red); }
+  .insight-card.ic2::after { background: #f59e0b; }
+  .insight-card.ic3::after { background: #8b5cf6; }
+  .insight-label { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 12px; }
+  .insight-card.ic1 .insight-label { color: var(--red); }
+  .insight-card.ic2 .insight-label { color: #f59e0b; }
+  .insight-card.ic3 .insight-label { color: #a78bfa; }
+  .insight-card p { font-size: 14px; line-height: 1.75; color: #cbd5e0; }
+
+  .author-card { background: var(--navy3); border: 1px solid var(--border); border-radius: 12px; padding: 28px; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start; }
+  .author-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--red-glow); border: 2px solid rgba(224,48,48,0.3); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+  .author-name { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .author-location { font-size: 13px; color: var(--gray); margin-bottom: 12px; }
+  .author-bio { font-size: 14px; line-height: 1.7; color: #cbd5e0; }
+
+  .result-footer { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .result-footer a { color: var(--gray); font-size: 12px; text-decoration: none; }
+  .result-footer a:hover { color: var(--white); }
+  .result-footer-brand { font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.15em; color: var(--gray2); text-transform: uppercase; }
+  .result-footer-brand span { color: var(--red); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes typingBounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+  @media (max-width: 768px) {
+    .chat-panel { position: fixed; right: 0; top: 64px; height: calc(100vh - 64px); z-index: 190; width: 320px; }
+    .chat-panel.hidden { width: 0; }
+    .book-header { grid-template-columns: 1fr; }
+    .book-cover { display: none; }
+    .author-card { grid-template-columns: 1fr; }
+    .input-row { flex-direction: column; }
+    header { padding: 0 16px; }
+    .main-content { padding: 32px 16px 80px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="https://foxpressmedia.com" target="_blank" class="header-logo">
+    <img src="https://foxpressmedia.com/wp-content/uploads/2025/01/updated-logo-1.png" alt="FoxPress Media"
+      onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'"/>
+    <span id="logo-fallback" style="display:none;font-family:'Montserrat',sans-serif;font-size:16px;font-weight:800;color:white">FOX<span style="color:#e03030">PRESS</span></span>
+  </a>
+  <div class="header-divider"></div>
+  <div class="header-tool-name">Book<span>Intel</span></div>
+  <div class="header-badge">Agent Tool</div>
+</header>
+
+<div class="layout">
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content" id="mainContent">
+
+    <div class="hero">
+      <div class="hero-eyebrow">FoxPress Media · Author Services</div>
+      <h1>Book Research<br><span>Intelligence Tool</span></h1>
+      <p>Paste any book link and get a complete research report — metadata, reviews, copyright status, author profile, and publishing insights.</p>
+    </div>
+
+    <div class="search-card">
+      <span class="search-label">Book URL — Amazon, Goodreads, Google Books, or any book page</span>
+      <div class="input-row">
+        <input type="url" class="url-input" id="urlInput"
+          placeholder="https://www.amazon.com/dp/... or goodreads.com/book/..."
+          autocomplete="off" spellcheck="false"/>
+        <button class="search-btn" id="searchBtn" onclick="runSearch()">Research →</button>
+      </div>
+    </div>
+
+    <div class="loading-state" id="loadingState">
+      <div class="loading-spinner"></div>
+      <div class="loading-title">Researching your book…</div>
+      <div class="loading-steps">
+        <div class="loading-step active" id="step1"><div class="step-dot"></div>Fetching book listing data</div>
+        <div class="loading-step" id="step2"><div class="step-dot"></div>Searching Google Books & Goodreads</div>
+        <div class="loading-step" id="step3"><div class="step-dot"></div>Checking copyright registry</div>
+        <div class="loading-step" id="step4"><div class="step-dot"></div>Gathering author information</div>
+        <div class="loading-step" id="step5"><div class="step-dot"></div>Generating publishing insights</div>
+      </div>
+    </div>
+
+    <div class="error-state" id="errorState">
+      <h3>Research Failed</h3>
+      <p id="errorMsg">Something went wrong. Please check the URL and try again.</p>
+    </div>
+
+    <div class="results" id="resultsContainer"></div>
+
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div class="chat-panel hidden" id="chatPanel">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="chat-dot"></div>
+        <div>
+          <div class="chat-title">AI Assistant</div>
+          <div class="chat-subtitle">Ask anything about this book</div>
+        </div>
+      </div>
+      <button class="chat-close" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-welcome">
+        <strong>👋 Hi! I'm your publishing assistant.</strong><br><br>
+        Research a book first, then ask me anything — talking points for the author call, marketing ideas, competing titles, or anything else you need.
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chatInput" placeholder="Ask anything about this book…" rows="1"></textarea>
+        <button class="chat-send-btn" id="chatSendBtn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toggle Chat Button -->
+<button class="toggle-chat-btn" id="toggleChatBtn" onclick="toggleChat()">
+  💬 Ask AI
+</button>
+
+<script>
+let currentBookData = null;
+let chatHistory = [];
+let chatOpen = false;
+
+const stepTimings = [0, 2000, 4500, 7000, 9500];
+
+function animateSteps() {
+  const steps = ['step1','step2','step3','step4','step5'];
+  steps.forEach((id, i) => {
+    setTimeout(() => {
+      steps.forEach(s => { const el = document.getElementById(s); if(el) el.classList.remove('active'); });
+      if(i > 0) { const prev = document.getElementById(steps[i-1]); if(prev) prev.classList.add('done'); }
+      const cur = document.getElementById(id);
+      if(cur) cur.classList.add('active');
+    }, stepTimings[i]);
+  });
+}
+
+async function runSearch() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { alert('Please paste a book URL.'); return; }
+  if (!url.startsWith('http')) { alert('Please enter a valid URL starting with https://'); return; }
+
+  document.getElementById('loadingState').className = 'loading-state visible';
+  document.getElementById('resultsContainer').className = 'results';
+  document.getElementById('errorState').className = 'error-state';
+  document.getElementById('searchBtn').disabled = true;
+  document.getElementById('resultsContainer').innerHTML = '';
+  currentBookData = null;
+  chatHistory = [];
+
+  ['step1','step2','step3','step4','step5'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('active','done');
+  });
+  animateSteps();
+
+  try {
+    const res = await fetch('/api/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Server error');
+
+    currentBookData = data;
+
+    document.getElementById('loadingState').className = 'loading-state';
+    renderResults(data, url);
+
+    // Update chat welcome message
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.innerHTML = `
+      <div class="chat-welcome">
+        <strong>📚 Book loaded!</strong><br><br>
+        I have the full research for <strong style="color:#ff6b6b">${data.book?.title || 'this book'}</strong> by ${data.book?.author || 'the author'}.<br><br>
+        Ask me anything — talking points, marketing ideas, competing titles, or questions to ask the author.
+      </div>
+    `;
+    chatHistory = [];
+
+  } catch(err) {
+    document.getElementById('loadingState').className = 'loading-state';
+    document.getElementById('errorState').className = 'error-state visible';
+    document.getElementById('errorMsg').textContent = err.message;
+  }
+
+  document.getElementById('searchBtn').disabled = false;
+}
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  const panel = document.getElementById('chatPanel');
+  const btn = document.getElementById('toggleChatBtn');
+  if (chatOpen) {
+    panel.classList.remove('hidden');
+    btn.textContent = '✕ Close Chat';
+    document.getElementById('chatInput').focus();
+  } else {
+    panel.classList.add('hidden');
+    btn.innerHTML = '💬 Ask AI';
+  }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  addChatMessage('user', msg);
+  chatHistory.push({ role: 'user', content: msg });
+
+  document.getElementById('chatSendBtn').disabled = true;
+  showTyping();
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: chatHistory,
+        bookContext: currentBookData
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to get response');
+
+    hideTyping();
+    addChatMessage('assistant', data.reply);
+    chatHistory.push({ role: 'assistant', content: data.reply });
+
+  } catch(err) {
+    hideTyping();
+    addChatMessage('assistant', 'Sorry, I ran into an error: ' + err.message);
+  }
+
+  document.getElementById('chatSendBtn').disabled = false;
+}
+
+function addChatMessage(role, text) {
+  const container = document.getElementById('chatMessages');
+  const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-bubble">${text.replace(/\n/g, '<br>')}</div>
+    <div class="msg-time">${time}</div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant chat-typing';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<div class="msg-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if(el) el.remove();
+}
+
+function stars(n) {
+  n = Math.round(parseFloat(n) || 0);
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
+function safe(val, fallback = '') { return val || fallback; }
+
+function renderResults(d, sourceUrl) {
+  const b = d.book || {};
+  const ins = d.insights || {};
+  const auth = d.author || {};
+
+  // Book cover: image if available, emoji fallback
+  const coverHtml = b.coverImageUrl
+    ? `<img src="${b.coverImageUrl}" alt="Book cover" onerror="this.parentElement.innerHTML='${safe(b.coverEmoji,'📖')}'"/>`
+    : safe(b.coverEmoji, '📖');
+
+  document.getElementById('resultsContainer').innerHTML = `
+    <button class="new-search-btn" onclick="resetSearch()">← New Search</button>
+
+    <div class="book-header">
+      <div class="book-cover">${coverHtml}</div>
+      <div>
+        <div class="book-title">${safe(b.title,'Unknown Title')}</div>
+        ${b.subtitle ? `<div class="book-subtitle">${b.subtitle}</div>` : ''}
+        <div class="book-author">by ${safe(b.author,'Unknown Author')}</div>
+        <div class="pills">
+          ${b.genre ? `<span class="pill pill-red">${b.genre}</span>` : ''}
+          ${b.subgenre ? `<span class="pill pill-gray">${b.subgenre}</span>` : ''}
+          ${b.publishedDate ? `<span class="pill pill-gray">${b.publishedDate}</span>` : ''}
+          ${b.publisher ? `<span class="pill pill-gray">${b.publisher}</span>` : ''}
+          ${b.pages ? `<span class="pill pill-gray">${b.pages} pages</span>` : ''}
+          ${b.language ? `<span class="pill pill-gray">${b.language}</span>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head"><span class="section-head-label">📋 Book <span>Metadata</span></span><div class="section-head-line"></div></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-label">Publishing Details</div>
+        <ul>
+          ${b.isbn13 ? `<li><span class="li-dot">›</span><div><strong>ISBN-13:</strong> ${b.isbn13}</div></li>` : ''}
+          ${b.isbn10 ? `<li><span class="li-dot">›</span><div><strong>ISBN-10:</strong> ${b.isbn10}</div></li>` : ''}
+          ${b.asin ? `<li><span class="li-dot">›</span><div><strong>ASIN:</strong> ${b.asin}</div></li>` : ''}
+          ${b.publishedDate ? `<li><span class="li-dot">›</span><div><strong>Published:</strong> ${b.publishedDate}</div></li>` : ''}
+          ${b.publisher ? `<li><span class="li-dot">›</span><div><strong>Publisher:</strong> ${b.publisher}</div></li>` : ''}
+          ${b.pages ? `<li><span class="li-dot">›</span><div><strong>Pages:</strong> ${b.pages}</div></li>` : ''}
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-label">Ratings & Reviews</div>
+        <ul>
+          ${b.amazonRating ? `<li><span class="li-dot">›</span><div><strong>Amazon:</strong> <span class="stars">${stars(b.amazonRating)}</span> ${b.amazonRating}/5 ${b.amazonReviewCount ? '('+b.amazonReviewCount+' reviews)' : ''}</div></li>` : ''}
+          ${b.goodreadsRating ? `<li><span class="li-dot">›</span><div><strong>Goodreads:</strong> <span class="stars">${stars(b.goodreadsRating)}</span> ${b.goodreadsRating}/5 ${b.goodreadsRatingCount ? '('+b.goodreadsRatingCount+' ratings)' : ''}</div></li>` : ''}
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-label">Editions & Formats</div>
+        <ul>
+          ${(b.editions||[]).map(e=>`<li><span class="li-dot">›</span><div>${e}</div></li>`).join('') || '<li><span class="li-dot">›</span><div>No edition data found</div></li>'}
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-label">Available On</div>
+        <ul>
+          ${(b.whereAvailable||[]).map(w=>`<li><span class="li-dot">›</span><div>${w}</div></li>`).join('') || '<li><span class="li-dot">›</span><div>Amazon</div></li>'}
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-head"><span class="section-head-label">📖 Book <span>Summary</span></span><div class="section-head-line"></div></div>
+    <div class="wide-card">
+      <div class="card-label" style="margin-bottom:14px">Synthesized from Amazon · Google Books · Goodreads</div>
+      <p style="font-size:15px;line-height:1.8;color:#e2e8f0">${safe(b.summary,'Summary not available.')}</p>
+    </div>
+
+    <div class="section-head"><span class="section-head-label">©️ Copyright <span>Status</span></span><div class="section-head-line"></div></div>
+    <div class="wide-card">
+      <div class="card-label" style="margin-bottom:12px">U.S. Copyright Office — publicrecords.copyright.gov</div>
+      <div class="copyright-badge ${b.copyright?.status==='found'?'found':b.copyright?.status==='not_found'?'not-found':'unknown'}">
+        ${b.copyright?.status==='found'?'✓ Copyright Record Found':b.copyright?.status==='not_found'?'✗ No Record Found':'? Status Unknown'}
+      </div>
+      <p style="margin-top:12px;font-size:14px;color:#a0aec0;line-height:1.65">${safe(b.copyright?.details,'Copyright status could not be determined.')}</p>
+    </div>
+
+    ${b.topReviews && b.topReviews.length > 0 ? `
+    <div class="section-head"><span class="section-head-label">⭐ Reader <span>Reviews</span></span><div class="section-head-line"></div></div>
+    <div class="wide-card">
+      ${b.topReviews.map(r=>`
+        <div class="review-item">
+          <div class="stars">${stars(r.stars)} ${r.stars}/5</div>
+          <div class="review-text">"${r.text}"</div>
+          <div class="review-attr">via ${r.source||'Amazon'}</div>
+        </div>`).join('')}
+    </div>` : ''}
+
+    <div class="section-head"><span class="section-head-label">💡 Agent <span>Insights</span></span><div class="section-head-line"></div></div>
+    <div class="insights-grid">
+      <div class="insight-card ic1">
+        <div class="insight-label">Why It Matters Today</div>
+        <p>${safe(ins.whyItMatters,'N/A')}</p>
+      </div>
+      <div class="insight-card ic2">
+        <div class="insight-label">Marketing Strategies</div>
+        <p>${safe(ins.marketingStrategies,'N/A')}</p>
+      </div>
+      <div class="insight-card ic3" style="grid-column:1/-1">
+        <div class="insight-label">Editor / Literary Agent Perspective</div>
+        <p>${safe(ins.editorPerspective,'N/A')}</p>
+      </div>
+    </div>
+
+    <div class="section-head"><span class="section-head-label">✍️ Author <span>Profile</span></span><div class="section-head-line"></div></div>
+    <div class="author-card">
+      <div class="author-avatar">${safe(auth.avatar,'✍️')}</div>
+      <div>
+        <div class="author-name">${safe(auth.name, safe(b.author,'Unknown Author'))}</div>
+        <div class="author-location">📍 ${safe(auth.location,'Location not publicly available')}</div>
+        <div class="author-bio">${safe(auth.bio,'No biography found.')}</div>
+        ${auth.otherBooks && auth.otherBooks.length > 0 ? `
+          <div style="margin-top:16px">
+            <div style="font-family:'Montserrat',sans-serif;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gray);margin-bottom:8px">Other Works</div>
+            <div class="pills">${auth.otherBooks.map(bk=>`<span class="pill pill-gray">${bk}</span>`).join('')}</div>
+          </div>` : ''}
+        ${auth.socialMedia && auth.socialMedia.length > 0 ? `
+          <div style="margin-top:12px">
+            <div style="font-family:'Montserrat',sans-serif;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gray);margin-bottom:6px">Online Presence</div>
+            <div style="font-size:13px;color:#a0aec0">${auth.socialMedia.join(' · ')}</div>
+          </div>` : ''}
+        ${auth.backgroundNotes ? `<div style="margin-top:14px;font-size:13px;color:#718096;line-height:1.65;border-top:1px solid var(--border);padding-top:14px">${auth.backgroundNotes}</div>` : ''}
+      </div>
+    </div>
+
+    <div class="result-footer">
+      <a href="${sourceUrl}" target="_blank">${sourceUrl.slice(0,60)}${sourceUrl.length>60?'…':''}</a>
+      <div class="result-footer-brand"><span>FOX</span>PRESS MEDIA · BOOKINTEL · ${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
+    </div>
+  `;
+
+  document.getElementById('resultsContainer').className = 'results visible';
+  document.getElementById('resultsContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetSearch() {
+  document.getElementById('resultsContainer').className = 'results';
+  document.getElementById('resultsContainer').innerHTML = '';
+  document.getElementById('urlInput').value = '';
+  currentBookData = null;
+  chatHistory = [];
+  document.getElementById('urlInput').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Auto-resize chat textarea
+document.getElementById('chatInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+document.getElementById('chatInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runSearch();
+});
+</script>
+</body>
+</html>
